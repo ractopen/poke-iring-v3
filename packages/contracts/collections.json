@@ -1,0 +1,30 @@
+{
+  "namespace": "v3",
+  "collections": [
+    "v3_app_config",
+    "v3_users",
+    "v3_sightings",
+    "v3_live_sightings",
+    "v3_stories",
+    "v3_dex_species",
+    "v3_territories",
+    "v3_events",
+    "v3_quest_pool",
+    "v3_achievement_tracks",
+    "v3_seasons",
+    "v3_moderation_flags",
+    "v3_moderation_logs"
+  ],
+  "subcollections": {
+    "v3_users": ["vault_photos", "event_wallets", "notifications"]
+  },
+  "storageRoot": "v3",
+  "storageBuckets": [
+    "v3/sightings",
+    "v3/stickers",
+    "v3/stories",
+    "v3/vault",
+    "v3/users",
+    "v3/events"
+  ]
+}

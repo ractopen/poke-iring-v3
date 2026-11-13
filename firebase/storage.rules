@@ -1,0 +1,55 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    match /v3/sightings/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId)
+        && isImage()
+        && request.resource.size <= 15 * 1024 * 1024;
+    }
+
+    match /v3/stickers/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId)
+        && isImage()
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    match /v3/stories/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId)
+        && isImage()
+        && request.resource.size <= 15 * 1024 * 1024;
+    }
+
+    match /v3/vault/{userId}/{fileName} {
+      allow read, write: if isOwner(userId)
+        && isImage()
+        && request.resource.size <= 30 * 1024 * 1024;
+    }
+
+    match /v3/users/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId)
+        && isImage()
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    match /v3/events/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

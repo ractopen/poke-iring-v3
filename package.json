@@ -1,0 +1,14 @@
+{
+  "name": "poke-iring-v3",
+  "version": "3.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "verify:contracts": "node scripts/verify-contracts.mjs",
+    "verify:contracts:strict": "node scripts/verify-contracts.mjs --strict",
+    "seed:admin": "node scripts/seed-admin-user.mjs",
+    "admin:dev": "pnpm --filter poke-iring-admin dev",
+    "admin:lint": "pnpm --filter poke-iring-admin lint",
+    "admin:typecheck": "pnpm --filter poke-iring-admin typecheck"
+  }
+}

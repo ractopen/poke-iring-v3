@@ -1,0 +1,39 @@
+# Dependencies & Tooling
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+node_modules/
+.pnpm-store/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+dist-apk/
+release-apks/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/**/*.jks
+**/android/**/*.keystore
+release.keystore
+key.properties
+
+# Next.js Admin
+.next/
+apps/admin/.next/
+apps/admin/out/
+apps/admin/*.tsbuildinfo
+
+# Firebase Secrets
+firebase-debug.log
+.firebase/
+*serviceAccount*.json
+*adminsdk*.json
+apps/mobile/android/app/google-services.json

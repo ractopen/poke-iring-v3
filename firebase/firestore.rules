@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        request.auth.token.role == 'admin' ||
+        (request.auth.token.email != null && (
+          request.auth.token.email == 'admin@pokeiring.app' ||
+          request.auth.token.email == 'admin@iring.ph' ||
+          (request.auth.token.email_verified == true && (
+            request.auth.token.email.matches('.*@admin\\.pokeiring\\.com') ||
+            request.auth.token.email.matches('.*@iring\\.ph')
+          ))
+        ))
+      );
+    }
+
+    function isBoopUpdate() {
+      return isAuthenticated()
+        && request.auth.uid != resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['boopsCount', 'boopedBy'])
+        && resource.data.boopsCount is int
+        && request.resource.data.boopsCount is int
+        && request.resource.data.boopsCount == resource.data.boopsCount + 1
+        && resource.data.boopedBy is list
+        && request.resource.data.boopedBy is list
+        && !(request.auth.uid in resource.data.boopedBy)
+        && request.auth.uid in request.resource.data.boopedBy
+        && request.resource.data.boopedBy.hasAll(resource.data.boopedBy)
+        && request.resource.data.boopedBy.size() == resource.data.boopedBy.size() + 1;
+    }
+
+    function isAuditUpdate() {
+      return isAuthenticated()
+        && request.auth.uid != resource.data.userId
+        && resource.data.verifiedByUsers is list
+        && resource.data.rejectedByUsers is list
+        && !(request.auth.uid in resource.data.verifiedByUsers)
+        && !(request.auth.uid in resource.data.rejectedByUsers)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['humanUpvotes', 'verifiedByUsers'])
+            && resource.data.humanUpvotes is int
+            && request.resource.data.humanUpvotes is int
+            && request.resource.data.humanUpvotes == resource.data.humanUpvotes + 1
+            && request.resource.data.verifiedByUsers is list
+            && request.auth.uid in request.resource.data.verifiedByUsers
+            && request.resource.data.verifiedByUsers.hasAll(resource.data.verifiedByUsers)
+            && request.resource.data.verifiedByUsers.size() == resource.data.verifiedByUsers.size() + 1)
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['humanDownvotes', 'rejectedByUsers'])
+            && resource.data.humanDownvotes is int
+            && request.resource.data.humanDownvotes is int
+            && request.resource.data.humanDownvotes == resource.data.humanDownvotes + 1
+            && request.resource.data.rejectedByUsers is list
+            && request.auth.uid in request.resource.data.rejectedByUsers
+            && request.resource.data.rejectedByUsers.hasAll(resource.data.rejectedByUsers)
+            && request.resource.data.rejectedByUsers.size() == resource.data.rejectedByUsers.size() + 1)
+        );
+    }
+
+    function isStoryBoopUpdate() {
+      return isAuthenticated()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['boops', 'boopedBy'])
+        && resource.data.boops is int
+        && request.resource.data.boops is int
+        && request.resource.data.boops == resource.data.boops + 1
+        && resource.data.boopedBy is list
+        && request.resource.data.boopedBy is list
+        && !(request.auth.uid in resource.data.boopedBy)
+        && request.auth.uid in request.resource.data.boopedBy
+        && request.resource.data.boopedBy.hasAll(resource.data.boopedBy)
+        && request.resource.data.boopedBy.size() == resource.data.boopedBy.size() + 1;
+    }
+
+    function isPointsIncrement(userId) {
+      return isAuthenticated()
+        && request.auth.uid != userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalPawPoints', 'spendablePoints'])
+        && resource.data.totalPawPoints is int
+        && request.resource.data.totalPawPoints is int
+        && request.resource.data.totalPawPoints == resource.data.totalPawPoints + 5
+        && (
+          !(resource.data.spendablePoints is int)
+          || request.resource.data.spendablePoints == resource.data.spendablePoints + 5
+        );
+    }
+
+    match /v3_app_config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /v3_users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isPointsIncrement(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+
+      match /vault_photos/{photoId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /event_wallets/{walletId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /notifications/{notifId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /v3_sightings/{sightingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId) || isBoopUpdate() || isAuditUpdate() || isAdmin();
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /v3_live_sightings/{docId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /v3_stories/{storyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId) || isStoryBoopUpdate() || isAdmin();
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /v3_dex_species/{speciesId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_territories/{territoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_events/{eventId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_quest_pool/{questId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_achievement_tracks/{trackId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_seasons/{seasonId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /v3_moderation_flags/{flagId} {
+      allow create: if isAuthenticated() && request.resource.data.reporterId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /v3_moderation_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
