@@ -1,0 +1,247 @@
+{
+  "version": "3.0.0",
+  "license": "CC0-1.0",
+  "sourceNote": "Locally authored CC0-1.0 SVG vectors, Lottie v5 JSON animations, RGBA PNG images/frames, PCM WAV SFX, and Vorbis OGG BGM generated for Poke: Iring v3.",
+  "icons": [
+    {
+      "id": "calico_mascot",
+      "path": "icons/calico_mascot.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "nav_home",
+      "path": "icons/nav_home.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "nav_radar",
+      "path": "icons/nav_radar.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "nav_scan",
+      "path": "icons/nav_scan.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "nav_dex",
+      "path": "icons/nav_dex.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "nav_hub",
+      "path": "icons/nav_hub.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "paw_coin",
+      "path": "icons/paw_coin.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "boop_heart",
+      "path": "icons/boop_heart.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "vault_lock",
+      "path": "icons/vault_lock.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    },
+    {
+      "id": "compass_paw",
+      "path": "icons/compass_paw.svg",
+      "format": "svg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-vector"
+    }
+  ],
+  "animations": [
+    {
+      "id": "cat_scan_pulse",
+      "path": "animations/cat_scan_pulse.json",
+      "format": "lottie-v5",
+      "license": "CC0-1.0",
+      "source": "local-cc0-lottie"
+    },
+    {
+      "id": "cat_sleep_empty",
+      "path": "animations/cat_sleep_empty.json",
+      "format": "lottie-v5",
+      "license": "CC0-1.0",
+      "source": "local-cc0-lottie"
+    },
+    {
+      "id": "confetti_paw_win",
+      "path": "animations/confetti_paw_win.json",
+      "format": "lottie-v5",
+      "license": "CC0-1.0",
+      "source": "local-cc0-lottie"
+    },
+    {
+      "id": "cat_boop_heart",
+      "path": "animations/cat_boop_heart.json",
+      "format": "lottie-v5",
+      "license": "CC0-1.0",
+      "source": "local-cc0-lottie"
+    }
+  ],
+  "mascotFallback": {
+    "id": "calico_mascot_rig",
+    "fallbackVector": "icons/calico_mascot.svg",
+    "fallbackLottie": "animations/cat_boop_heart.json",
+    "renderer": "CalicoMascotWidget",
+    "states": [
+      "idle",
+      "isHandsUp",
+      "isOops",
+      "isHappy"
+    ]
+  },
+  "images": [
+    {
+      "id": "banner",
+      "path": "images/banner.png",
+      "format": "png",
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "banner_dark",
+      "path": "images/banner_dark.png",
+      "format": "png",
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "banner_light",
+      "path": "images/banner_light.png",
+      "format": "png",
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "calico_banner",
+      "path": "images/calico_banner.png",
+      "format": "png",
+      "width": 600,
+      "height": 200,
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "cat_logo",
+      "path": "images/cat_logo.png",
+      "format": "png",
+      "width": 128,
+      "height": 128,
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "google_logo",
+      "path": "images/google_logo.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "license": "brand-asset",
+      "source": "local-asset"
+    },
+    {
+      "id": "sticker_frame_calico",
+      "path": "images/sticker_frame_calico.png",
+      "format": "png",
+      "width": 128,
+      "height": 128,
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    },
+    {
+      "id": "sticker_frame_sakura",
+      "path": "images/sticker_frame_sakura.png",
+      "format": "png",
+      "width": 128,
+      "height": 128,
+      "license": "CC0-1.0",
+      "source": "local-cc0-image"
+    }
+  ],
+  "sfx": [
+    {
+      "id": "sfx_click_pop",
+      "path": "audio/sfx/sfx_click_pop.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "sfx_shutter_meow",
+      "path": "audio/sfx/sfx_shutter_meow.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "sfx_boop",
+      "path": "audio/sfx/sfx_boop.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "sfx_coin",
+      "path": "audio/sfx/sfx_coin.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "sfx_quest_win",
+      "path": "audio/sfx/sfx_quest_win.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "sfx_error",
+      "path": "audio/sfx/sfx_error.wav",
+      "format": "wav",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    }
+  ],
+  "bgm": [
+    {
+      "id": "bgm_calico_walk",
+      "path": "audio/bgm/bgm_calico_walk.ogg",
+      "format": "ogg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    },
+    {
+      "id": "bgm_arcade_hype",
+      "path": "audio/bgm/bgm_arcade_hype.ogg",
+      "format": "ogg",
+      "license": "CC0-1.0",
+      "source": "local-cc0-synth"
+    }
+  ]
+}

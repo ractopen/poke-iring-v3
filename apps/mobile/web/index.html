@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="description" content="Poke: Iring - GPS-verified AI cat discovery, die-cut stickers, and feline explorer hub.">
+  <meta name="theme-color" content="#FF7A1A">
+  <meta name="google-signin-client_id" content="144237882397-bnbe44dpid0a7ilqeeoo41o37aja1knb.apps.googleusercontent.com">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Poke: Iring">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Poke: Iring</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #FFF8F0;
+    }
+
+    flutter-view, flt-glass-pane, flt-scene-host {
+      width: 100% !important;
+      height: 100% !important;
+      inset: 0;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      var isDispatchingResize = false;
+      var activeDprQuery = null;
+
+      function dispatchViewportResize() {
+        if (isDispatchingResize) {
+          return;
+        }
+        isDispatchingResize = true;
+        try {
+          if (window.visualViewport) {
+            window.visualViewport.dispatchEvent(new Event('resize'));
+          }
+          window.dispatchEvent(new Event('resize'));
+        } finally {
+          isDispatchingResize = false;
+        }
+      }
+
+      function watchDevicePixelRatio() {
+        if (typeof window.matchMedia !== 'function') {
+          return;
+        }
+        if (activeDprQuery) {
+          if (typeof activeDprQuery.removeEventListener === 'function') {
+            activeDprQuery.removeEventListener('change', onDprChange);
+          } else if (typeof activeDprQuery.removeListener === 'function') {
+            activeDprQuery.removeListener(onDprChange);
+          }
+        }
+        var dpr = window.devicePixelRatio || 1;
+        activeDprQuery = window.matchMedia('(resolution: ' + dpr + 'dppx)');
+        if (typeof activeDprQuery.addEventListener === 'function') {
+          activeDprQuery.addEventListener('change', onDprChange);
+        } else if (typeof activeDprQuery.addListener === 'function') {
+          activeDprQuery.addListener(onDprChange);
+        }
+      }
+
+      function onDprChange() {
+        watchDevicePixelRatio();
+        dispatchViewportResize();
+      }
+
+      watchDevicePixelRatio();
+
+      if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', dispatchViewportResize);
+      }
+
+      window.addEventListener('flutter-first-frame', function () {
+        dispatchViewportResize();
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(dispatchViewportResize);
+        }
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('firebase-messaging-sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

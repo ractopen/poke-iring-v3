@@ -1,0 +1,55 @@
+name: pokeiring
+description: "Poke: Iring v3 - GPS-verified AI cat discovery, die-cut sticker radar, and feline explorer hub."
+publish_to: 'none'
+
+version: 3.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  flutter_svg: ^2.0.10+1
+  lottie: ^3.1.3
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  google_sign_in: ^6.2.2
+  cloud_firestore: ^5.4.4
+  firebase_storage: ^12.3.4
+  firebase_messaging: ^15.1.3
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.1
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.3.2
+  flutter_image_compress: ^2.3.0
+  image_picker: ^1.2.4
+  image: ^4.12.0
+  shared_preferences: ^2.2.3
+  permission_handler: ^12.0.0
+  pedometer: ^4.2.0
+  google_generative_ai: ^0.4.7
+  http: ^1.2.0
+  qr_flutter: ^4.1.0
+  package_info_plus: ^8.1.2
+  universal_io: ^2.2.2
+  audioplayers: ^6.8.1
+  crypto: ^3.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/manifest.json
+    - assets/icons/
+    - assets/animations/
+    - assets/audio/sfx/
+    - assets/audio/bgm/
+    - assets/images/
