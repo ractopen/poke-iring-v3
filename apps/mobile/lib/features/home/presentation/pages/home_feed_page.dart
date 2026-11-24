@@ -1,0 +1,631 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/services/app_cache_coordinator.dart';
+import '../../../../core/services/remote_config_service.dart';
+import '../../../../core/theme/calico_theme_controller.dart';
+import '../../../../core/tutorial/tutorial_coordinator.dart';
+import '../../../../core/widgets/app_version_badge.dart';
+import '../../../../core/widgets/calico_music_toggle_button.dart';
+import '../../../../core/widgets/calico_ui_kit.dart';
+import '../../../achievements/data/repositories/achievements_repository_impl.dart';
+import '../../../achievements/domain/entities/explorer_title.dart';
+import '../../../achievements/presentation/widgets/equipped_title_badge.dart';
+import '../../../achievements/presentation/widgets/title_selection_sheet.dart';
+import '../../../auth/domain/entities/auth_user.dart';
+import '../../../dex/data/repositories/dex_repository_impl.dart';
+import '../../../dex/domain/entities/iring_dex_entry.dart';
+import '../../../events/presentation/widgets/active_events_carousel.dart';
+import '../../../leaderboard/presentation/widgets/home_leaderboard_preview.dart';
+import '../../../quests/presentation/widgets/paw_quests_section.dart';
+import '../../../scanner/presentation/pages/cat_scanner_page.dart';
+import '../../../stories/stories_ring.dart';
+import '../../../stories/story_service.dart';
+import '../../../../core/widgets/feline_avatar.dart';
+
+class HomeFeedPage extends StatefulWidget {
+  final AuthUser user;
+  final VoidCallback? onOpenLeaderboard;
+  final VoidCallback? onOpenAccount;
+  final VoidCallback? onOpenRadar;
+  final VoidCallback? onOpenScanner;
+  final VoidCallback? onOpenShowcase;
+  final VoidCallback? onReplayTutorial;
+  final bool isOffline;
+  final GlobalKey? profileAvatarKey;
+  final GlobalKey? catHuntCardKey;
+  final GlobalKey? questsSectionKey;
+
+  const HomeFeedPage({
+    super.key,
+    required this.user,
+    this.onOpenLeaderboard,
+    this.onOpenAccount,
+    this.onOpenRadar,
+    this.onOpenScanner,
+    this.onOpenShowcase,
+    this.onReplayTutorial,
+    this.isOffline = false,
+    this.profileAvatarKey,
+    this.catHuntCardKey,
+    this.questsSectionKey,
+  });
+
+  @override
+  State<HomeFeedPage> createState() => _HomeFeedPageState();
+}
+
+class _HomeFeedPageState extends State<HomeFeedPage> {
+  @override
+  void initState() {
+    super.initState();
+    CalicoThemeController.instance.addListener(_handleThemeChanged);
+  }
+
+  @override
+  void dispose() {
+    CalicoThemeController.instance.removeListener(_handleThemeChanged);
+    super.dispose();
+  }
+
+  void _handleThemeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.user.displayName.isNotEmpty
+        ? widget.user.displayName
+        : widget.user.email.split('@').first;
+
+    return Scaffold(
+      backgroundColor: AppColors.dynamicBackground,
+      appBar: AppBar(
+        centerTitle: true,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.pets_rounded, size: 19, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Text(
+              AppStrings.appName,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: AppColors.dynamicTextPrimary,
+                letterSpacing: -0.4,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.dynamicBackground,
+        foregroundColor: AppColors.dynamicTextPrimary,
+        elevation: 0,
+        actions: [
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: CalicoMusicToggleButton(size: 36),
+          ),
+          if (widget.onReplayTutorial != null)
+            IconButton(
+              tooltip: 'Replay Page Tutorial',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: widget.onReplayTutorial,
+            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 14, left: 4),
+            child: Center(
+              child: KeyedSubtree(
+                key: widget.profileAvatarKey,
+                child: Tooltip(
+                  message: 'Explorer Profile & Account',
+                  child: FelineAvatar(
+                    photoUrl: widget.user.photoUrl,
+                    seed: widget.user.id.isNotEmpty
+                        ? widget.user.id
+                        : widget.user.email,
+                    radius: 17,
+                    showBorder: true,
+                    borderColor: AppColors.primary,
+                    borderWidth: 1.5,
+                    onTap: widget.onOpenAccount,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          backgroundColor: AppColors.dynamicSurface,
+          onRefresh: () => AppCacheCoordinator.instance.refreshHomeFeed(
+            userId: widget.user.id.isNotEmpty
+                ? widget.user.id
+                : widget.user.email,
+          ),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 108),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.dynamicChromeTrack,
+                                    borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(
+                                      color: AppColors.primary.withAlpha(60),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.pets_rounded,
+                                        size: 11,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'Welcome back,',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.dynamicTextPrimary,
+                                          letterSpacing: 0.25,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.dynamicTextPrimary,
+                                    height: 1.15,
+                                    letterSpacing: -0.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          StreamBuilder<ExplorerTitle?>(
+                            stream: AchievementsRepositoryImpl.instance
+                                .watchEquippedTitle(
+                                  widget.user.id.isNotEmpty
+                                      ? widget.user.id
+                                      : widget.user.email,
+                                ),
+                            builder: (context, snapshot) {
+                              final title = snapshot.data;
+                              if (title == null) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: EquippedTitleBadge(
+                                  title: title,
+                                  onTap: () => TitleSelectionSheet.show(
+                                    context,
+                                    userId: widget.user.id.isNotEmpty
+                                        ? widget.user.id
+                                        : widget.user.email,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Spot nearby cats, finish quests, and collect breeds.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.dynamicTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      StreamBuilder<GlobalAppConfig>(
+                        stream: RemoteConfigService.instance.streamConfig(),
+                        initialData: RemoteConfigService.instance.config,
+                        builder: (context, snap) {
+                          final cfg =
+                              snap.data ?? RemoteConfigService.instance.config;
+                          if (!cfg.isBroadcastActive ||
+                              cfg.broadcastBanner.trim().isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Container(
+                            margin: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(24),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.primary.withAlpha(90),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.campaign_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    cfg.broadcastBanner,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.dynamicTextPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: KeyedSubtree(
+                    key: widget.catHuntCardKey,
+                    child: StreamBuilder<GlobalAppConfig>(
+                      stream: RemoteConfigService.instance.streamConfig(),
+                      initialData: RemoteConfigService.instance.config,
+                      builder: (context, cfgSnap) {
+                        final cfg =
+                            cfgSnap.data ?? RemoteConfigService.instance.config;
+                        return _CatHuntLoopCard(
+                          userId: widget.user.id.isNotEmpty
+                              ? widget.user.id
+                              : widget.user.email,
+                          capturePaused: cfg.capturePaused,
+                          capturePausedMessage: cfg.capturePausedMessage,
+                          showcaseEnabled: cfg.showcaseEnabled,
+                          onOpenShowcase: widget.onOpenShowcase,
+                          onSnapCat: cfg.capturePaused
+                              ? null
+                              : (widget.onOpenScanner ??
+                                    () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              CatScannerPage(user: widget.user),
+                                        ),
+                                      );
+                                    }),
+                          onOpenRadar: widget.onOpenRadar,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: StoriesRing(
+                    uid: widget.user.id.isNotEmpty
+                        ? widget.user.id
+                        : widget.user.email,
+                    userName: name,
+                    isOffline: widget.isOffline,
+                    storyService: StoryService(),
+                    tutorialCoordinator: TutorialCoordinator.instance,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      HomeLeaderboardPreview(
+                        onTap: widget.onOpenLeaderboard ?? () {},
+                      ),
+                      const SizedBox(height: 20),
+                      ActiveEventsCarousel(
+                        userId: widget.user.id.isNotEmpty
+                            ? widget.user.id
+                            : widget.user.email,
+                        userDisplayName: name,
+                        userPhotoUrl: widget.user.photoUrl,
+                        bottomPadding: 24,
+                      ),
+                      KeyedSubtree(
+                        key: widget.questsSectionKey,
+                        child: PawQuestsSection(
+                          userId: widget.user.id.isNotEmpty
+                              ? widget.user.id
+                              : widget.user.email,
+                          isAdmin: widget.user.isAdminRole,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Center(
+                        child: VersionPill(
+                          tutorialCoordinator: TutorialCoordinator.instance,
+                          compact: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HomeMiniMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
+
+  const HomeMiniMetric({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      decoration: BoxDecoration(
+        color: AppColors.dynamicFieldFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.dynamicBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: AppColors.dynamicTextSecondary,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(icon, size: 16, color: accent),
+              const SizedBox(width: 7),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: Text(
+                    value,
+                    key: ValueKey<String>(value),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.dynamicTextPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CatHuntLoopCard extends StatelessWidget {
+  final String userId;
+  final VoidCallback? onSnapCat;
+  final VoidCallback? onOpenRadar;
+  final VoidCallback? onOpenShowcase;
+  final bool capturePaused;
+  final String capturePausedMessage;
+  final bool showcaseEnabled;
+
+  const _CatHuntLoopCard({
+    required this.userId,
+    required this.onSnapCat,
+    this.onOpenRadar,
+    this.onOpenShowcase,
+    this.capturePaused = false,
+    this.capturePausedMessage = '',
+    this.showcaseEnabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<IringDexEntry>>(
+      stream: DexRepositoryImpl().watchDexEntries(userId),
+      builder: (context, snapshot) {
+        final entries = snapshot.data ?? const <IringDexEntry>[];
+        final total = entries.isNotEmpty ? entries.length : 16;
+        final discovered = entries.where((e) => e.isDiscovered).length;
+        final totalSightings = entries.fold<int>(
+          0,
+          (sum, e) => sum + e.timesSighted,
+        );
+
+        return CalicoSpotCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(28),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.camera_enhance_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your Cat Hunt',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.dynamicTextPrimary,
+                          ),
+                        ),
+                        Text(
+                          '$discovered of $total breeds found • $totalSightings photos',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.dynamicTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: onSnapCat,
+                      icon: Icon(
+                        capturePaused
+                            ? Icons.pause_circle_outline_rounded
+                            : Icons.camera_alt_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        capturePaused ? 'Scanner Paused' : 'Snap a Cat',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                  if (onOpenRadar != null) ...[
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: onOpenRadar,
+                      icon: const Icon(Icons.radar_rounded, size: 17),
+                      label: const Text(
+                        'Open Map',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.dynamicTextPrimary,
+                        side: BorderSide(color: AppColors.dynamicBorder),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (capturePaused && capturePausedMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  capturePausedMessage,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.dynamicTextSecondary,
+                  ),
+                ),
+              ],
+              if (showcaseEnabled && onOpenShowcase != null) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: onOpenShowcase,
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                    label: const Text(
+                      'View My Explorer Showcase',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
