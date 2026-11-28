@@ -1,0 +1,233 @@
+name: Mobile Android ARM64 APKs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_id: android12
+            label: 'Android 12 (API 31-32)'
+            min_sdk: '31'
+            target_sdk: '32'
+          - target_id: android13
+            label: 'Android 13 (API 33)'
+            min_sdk: '33'
+            target_sdk: '33'
+          - target_id: android14
+            label: 'Android 14 (API 34)'
+            min_sdk: '34'
+            target_sdk: '34'
+          - target_id: android15up
+            label: 'Android 15+ (API 35-36)'
+            min_sdk: '35'
+            target_sdk: '36'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Flutter stable (3.50.1)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Configure google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > apps/mobile/android/app/google-services.json
+          else
+            cat << 'EOF' > apps/mobile/android/app/google-services.json
+          {
+            "project_info": {
+              "project_number": "144237882397",
+              "project_id": "poke-iring",
+              "storage_bucket": "poke-iring.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:144237882397:android:529c02c60488916e46aaf4",
+                  "android_client_info": {
+                    "package_name": "com.ryme.pokeiring"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "144237882397-mnjhghcdlrhatf6lb29b7qee0486cbld.apps.googleusercontent.com",
+                    "client_type": 1,
+                    "android_info": {
+                      "package_name": "com.ryme.pokeiring",
+                      "certificate_hash": "9e01238c59774bc32c8d2b7827e400c238a5a4c5"
+                    }
+                  },
+                  {
+                    "client_id": "144237882397-bnbe44dpid0a7ilqeeoo41o37aja1knb.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyBaNxMcqU28Kl_fYv296RUEKzrEQBbEBAM"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": [
+                      {
+                        "client_id": "144237882397-bnbe44dpid0a7ilqeeoo41o37aja1knb.apps.googleusercontent.com",
+                        "client_type": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
+
+      - name: Configure Android signing keystore or debug fallback
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > apps/mobile/android/release.keystore
+            cat << EOF > apps/mobile/android/key.properties
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=${GITHUB_WORKSPACE}/apps/mobile/android/release.keystore
+          EOF
+          else
+            rm -f apps/mobile/android/key.properties
+            mkdir -p "$HOME/.android"
+            if [ ! -f "$HOME/.android/debug.keystore" ]; then
+              keytool -genkeypair \
+                -v \
+                -keystore "$HOME/.android/debug.keystore" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Build ARM64 release APK
+        working-directory: apps/mobile
+        env:
+          ORG_GRADLE_PROJECT_pokeiringMinSdk: ${{ matrix.min_sdk }}
+          ORG_GRADLE_PROJECT_pokeiringTargetSdk: ${{ matrix.target_sdk }}
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --target-platform android-arm64 --tree-shake-icons \
+            "--dart-define=VISION_PROXY_URL=${{ vars.VISION_PROXY_URL || '' }}" \
+            "--dart-define=ANDROID_TARGET_LABEL=${{ matrix.target_id }}" \
+            "--dart-define=BUILD_COMMIT_SHA=${{ github.sha }}"
+
+      - name: Verify and package ARM64 APK
+        run: |
+          mkdir -p dist-apk
+          APK_DIR="apps/mobile/build/app/outputs/flutter-apk"
+          SRC="${APK_DIR}/app-release.apk"
+          if [ ! -s "$SRC" ]; then
+            SRC="${APK_DIR}/app-arm64-v8a-release.apk"
+          fi
+          DEST="dist-apk/pokeiring-${{ matrix.target_id }}-arm64-v8a.apk"
+          if [ ! -s "$SRC" ]; then
+            echo "Missing or empty ARM64 APK in ${APK_DIR}" >&2
+            ls -la "$APK_DIR" || true
+            exit 1
+          fi
+          cp "$SRC" "$DEST"
+          ls -lh dist-apk/
+
+      - name: Upload target ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokeiring-apks-${{ matrix.target_id }}
+          path: dist-apk/*.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Assemble and Publish Dev Release
+    needs: build-apk
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all target APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pokeiring-apks-*
+          path: release-apks
+          merge-multiple: true
+
+      - name: Verify all 4 ARM64 APKs and create pokeiring-dev.apk alias
+        run: |
+          for target in android12 android13 android14 android15up; do
+            APK="release-apks/pokeiring-${target}-arm64-v8a.apk"
+            if [ ! -s "$APK" ]; then
+              echo "Missing or empty release APK: $APK" >&2
+              exit 1
+            fi
+          done
+          cp release-apks/pokeiring-android12-arm64-v8a.apk release-apks/pokeiring-dev.apk
+          ls -lh release-apks/
+
+      - name: Upload combined release APKs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokeiring-release-apks
+          path: release-apks/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release dev-latest
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: dev-latest
+          name: Poke Iring v3 Dev Builds (dev-latest)
+          prerelease: true
+          make_latest: true
+          files: release-apks/*.apk
+          body: |
+            Automated ARM64-only Android builds for Poke: Iring v3.
+
+            Targets included (arm64-v8a):
+            - android12 (API 31-32): pokeiring-android12-arm64-v8a.apk
+            - android13 (API 33): pokeiring-android13-arm64-v8a.apk
+            - android14 (API 34): pokeiring-android14-arm64-v8a.apk
+            - android15up (API 35-36): pokeiring-android15up-arm64-v8a.apk
+
+            Default alias:
+            - pokeiring-dev.apk (copy of pokeiring-android12-arm64-v8a.apk)

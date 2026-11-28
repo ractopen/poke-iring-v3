@@ -1,0 +1,62 @@
+name: Download Web CI and Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/download/**'
+      - '.github/workflows/download-web-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/download/**'
+      - '.github/workflows/download-web-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  download-web-ci:
+    name: Analyze, Test, Build and Deploy Download Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter stable (3.50.1)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: apps/download
+        run: flutter pub get
+
+      - name: Check Dart formatting
+        working-directory: apps/download
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Run Flutter analyze
+        working-directory: apps/download
+        run: flutter analyze
+
+      - name: Run Flutter widget tests
+        working-directory: apps/download
+        run: flutter test
+
+      - name: Build Flutter Web release
+        working-directory: apps/download
+        run: flutter build web --release
+
+      - name: Deploy to Vercel (when secrets are configured)
+        if: >-
+          github.event_name != 'pull_request' &&
+          secrets.VERCEL_TOKEN != '' &&
+          secrets.VERCEL_ORG_ID != '' &&
+          secrets.VERCEL_PROJECT_ID != ''
+        working-directory: apps/download
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"

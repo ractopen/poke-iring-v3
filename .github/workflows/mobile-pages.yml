@@ -1,0 +1,58 @@
+name: Mobile GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy Flutter Web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter stable (3.50.1)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build Flutter Web release
+        working-directory: apps/mobile
+        run: |
+          flutter build web --release \
+            --base-href "/poke-iring-v3/" \
+            "--dart-define=VISION_PROXY_URL=${{ vars.VISION_PROXY_URL || '' }}"
+
+      - name: Prepare SPA fallback and nojekyll
+        run: |
+          cp apps/mobile/build/web/index.html apps/mobile/build/web/404.html
+          touch apps/mobile/build/web/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/mobile/build/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
